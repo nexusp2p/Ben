@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AirtimeFlow Ultimate Pro</title>
+    <style>
+        :root { --p: #0f172a; --s: #10b981; --bg: #f8fafc; --wa: #25d366; --err: #ef4444; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; padding-bottom: 100px; color: #1e293b; }
+        .header { background: var(--p); color: white; padding: 30px 20px; text-align: center; border-radius: 0 0 30px 30px; position: sticky; top:0; z-index: 100; }
+        .container { padding: 15px; max-width: 550px; margin: auto; }
+        .card { background: white; padding: 25px; border-radius: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); margin-bottom: 20px; }
+        input, select, button { width: 100%; padding: 15px; margin: 10px 0; border-radius: 14px; border: 1px solid #e2e8f0; font-size: 15px; box-sizing: border-box; outline: none; }
+        button { background: var(--p); color: white; border: none; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.97); }
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: white; display: flex; padding: 18px 0; border-top: 1px solid #f1f5f9; box-shadow: 0 -10px 20px rgba(0,0,0,0.02); }
+        .nav-item { flex: 1; text-align: center; font-size: 11px; color: #94a3b8; font-weight: 600; cursor: pointer; }
+        .nav-item.active { color: var(--p); }
+        #calc { text-align: center; font-size: 36px; font-weight: 900; color: var(--s); margin: 10px 0; }
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .verified { background: #dcfce7; color: #166534; }
+        .pending { background: #fef3c7; color: #b45309; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .modal-content { background: white; padding: 30px; border-radius: 28px; width: 85%; max-width: 400px; text-align: center; }
+        .hist-item { padding: 15px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        label { font-size: 11px; font-weight: 700; color: #64748b; margin-top: 10px; display: block; }
+        .hidden { display: none !important; }
+        .guide-step { text-align: left; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+        .guide-step b { color: var(--p); font-size: 14px; }
+        .guide-step p { margin: 5px 0; font-size: 12px; color: #64748b; }
+    </style>
+</head>
+<body>
+
+<div id="mPopup" class="modal">
+    <div class="modal-content">
+        <h3 id="mTitle" style="margin-top:0">Notice</h3>
+        <p id="mBody" style="color:#64748b; font-size:14px; margin-bottom:20px;"></p>
+        <button onclick="closePop()">Got it</button>
+    </div>
+</div>
+
+<div class="header" onclick="admClick()">
+    <h2 style="margin:0; letter-spacing: -1px;">AirtimeFlow</h2>
+    <div id="siteNotice" style="font-size:11px; opacity:0.8; margin-top:5px;">Loading system...</div>
+</div>
+
+<div class="container">
+    
+    <div id="tab-home">
+        <div class="card" id="tradeUI">
+            <label>ENTER AIRTIME AMOUNT (₦)</label>
+            <input type="number" id="amt" placeholder="Minimum 500">
+            <div id="calc">₦0.00</div>
+            <label>CHOOSE NETWORK</label>
+            <select id="net"><option value="MTN">MTN</option><option value="AIRTEL">Airtel</option><option value="GLO">Glo</option></select>
+            <button onclick="startTrade()">Sell Airtime Now</button>
+        </div>
+        <div id="doneUI" class="card hidden" style="text-align:center;">
+            <div style="font-size: 40px;">✅</div>
+            <h3 style="margin:10px 0">Order Ready</h3>
+            <p style="font-size:13px; color:#64748b;">Tap below to transfer the airtime from your SIM card.</p>
+            <a id="dial" href="#" style="background:var(--s); color:white; padding:20px; display:block; border-radius:18px; text-decoration:none; font-weight:bold; font-size:20px;">⚡ TAP TO SEND</a>
+            <p style="font-size:11px; margin-top:15px; color:#94a3b8;">Payments are sent automatically once airtime is verified.</p>
+        </div>
+    </div>
+
+    <div id="tab-guide" class="hidden">
+        <div class="card">
+            <h3>User Guide</h3>
+            <div class="guide-step"><b>1. Register</b><p>Setup your profile with BVN/NIN for security.</p></div>
+            <div class="guide-step"><b>2. Verify</b><p>Wait for admin to verify your bank details.</p></div>
+            <div class="guide-step"><b>3. Convert</b><p>Input amount and transfer airtime using our USSD tool.</p></div>
+            <div class="guide-step"><b>4. Earn</b><p>Invite friends using your phone number to earn commissions.</p></div>
+        </div>
+    </div>
+
+    <div id="tab-profile" class="hidden">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0">Identity</h3>
+                <span id="vB" class="status-badge pending">Login</span>
+            </div>
+            <input type="tel" id="uP" placeholder="Phone Number" onchange="loadU()">
+            <input type="text" id="uN" placeholder="Full Legal Name">
+            <input type="number" id="uB" placeholder="BVN Number">
+            <input type="number" id="uNi" placeholder="NIN Number">
+            <select id="uBk"><option value="058">GTBank</option><option value="999992">OPay</option><option value="50211">Kuda</option><option value="999991">PalmPay</option></select>
+            <input type="number" id="uA" placeholder="Account Number">
+            <label>REFERRAL PHONE (Optional)</label>
+            <input type="tel" id="uRef" placeholder="Who referred you?">
+            <button onclick="saveU()">Submit for Review</button>
+        </div>
+        <div class="card">
+            <h4>Trade History</h4>
+            <div id="hBox" style="font-size:12px; color:#64748b;">Enter phone to see trades</div>
+        </div>
+        <div class="card">
+            <h4>Referral Earnings</h4>
+            <div id="rBox" style="font-size:12px; color:#64748b;">No earnings yet</div>
+        </div>
+    </div>
+
+    <div id="tab-admin" class="hidden">
+        <div id="aL" class="card"><input type="password" id="aPass" placeholder="Admin Key"><button onclick="aAuth()">Login</button></div>
+        <div id="aP" class="hidden">
+            <div class="card" style="background:#f1f5f9;">
+                <h4>Master Controls</h4>
+                <label>MTN Transfer</label><input type="text" id="sMtn">
+                <label>Airtel Transfer</label><input type="text" id="sArtl">
+                <label>Glo Transfer</label><input type="text" id="sGlo">
+                <label>Admin Sim</label><input type="text" id="sSim">
+                <label>Rate (e.g. 0.8)</label><input type="number" id="sRate" step="0.01">
+                <label>Referral Comm % (e.g. 0.05)</label><input type="number" id="sRefR" step="0.01">
+                <label>Paystack Key</label><input type="password" id="sPsK">
+                <label>Smeplug Key</label><input type="password" id="sSmeK">
+                <label>Smeplug Status</label><select id="sSmeA"><option value="OFF">OFF</option><option value="ON">ON</option></select>
+                <label>Site Notice</label><input type="text" id="sNoti">
+                <button onclick="saveS()">Update System</button>
+            </div>
+            <div id="aKyc"></div>
+            <div id="aTrades"></div>
+            <div id="aRefs"></div>
+        </div>
+    </div>
+</div>
+
+<div class="nav-bar">
+    <div id="nh" class="nav-item active" onclick="tab('home',this)">🏠<br>Home</div>
+    <div class="nav-item" onclick="tab('guide',this)">📖<br>Guide</div>
+    <div class="nav-item" onclick="tab('profile',this)">👤<br>Profile</div>
+</div>
+
+<script>
+    const URL = "https://script.google.com/macros/s/AKfycbzWhgiSEGlFGoOyqY_b0q7gn4V1YR6BoFhMbBQpLBbHtYvNU1f4R5eWOorDFO6jVdnk5A/exec"; 
+    let CFG = {}; let USR = null; let clks = 0;
+
+    function pop(t, b) { document.getElementById('mTitle').innerText = t; document.getElementById('mBody').innerText = b; document.getElementById('mPopup').style.display = 'flex'; }
+    function closePop() { document.getElementById('mPopup').style.display = 'none'; }
+
+    function loadC() { fetch(URL).then(r => r.json()).then(d => { CFG = d; document.getElementById('siteNotice').innerText = d.siteNotice; }); }
+    loadC();
+
+    function tab(t, el) {
+        ['home','guide','profile','admin'].forEach(x => document.getElementById('tab-'+x).classList.add('hidden'));
+        document.getElementById('tab-'+t).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        if(el) el.classList.add('active');
+    }
+
+    document.getElementById('amt').oninput = e => { document.getElementById('calc').innerText = "₦" + (e.target.value * (CFG.rate || 0.8)).toLocaleString(); };
+
+    function loadU() {
+        const ph = document.getElementById('uP').value; if(ph.length < 10) return;
+        fetch(URL + "?action=getProfile&phone=" + ph).then(r => r.json()).then(d => {
+            if(d.profile) {
+                USR = d.profile; document.getElementById('uN').value = USR.name; document.getElementById('uB').value = USR.bvn;
+                document.getElementById('uNi').value = USR.nin; document.getElementById('uBk').value = USR.bank;
+                document.getElementById('uA').value = USR.acc; document.getElementById('uRef').value = USR.refBy;
+                document.getElementById('vB').innerText = USR.status; document.getElementById('vB').className = "status-badge " + (USR.status==='Verified'?'verified':'pending');
+                if(USR.status === 'Verified') pop("Verified!", "You are cleared to trade.");
+            }
+            document.getElementById('hBox').innerHTML = d.history.slice(1).reverse().map(h => `<div class='hist-item'><span>${h[1]}</span><span>₦${h[6]} - ${h[8]}</span></div>`).join('');
+            document.getElementById('rBox').innerHTML = d.referrals.map(r => `<div class='hist-item'><span>From: ${r[2]}</span><span>+₦${r[4]}</span></div>`).join('') || "No earnings.";
+        });
+    }
+
+    function saveU() {
+        const ph = document.getElementById('uP').value;
+        const fd = new FormData(); fd.append("action", "saveProfile"); fd.append("phone", ph);
+        fd.append("fullName", document.getElementById('uN').value); fd.append("bvn", document.getElementById('uB').value);
+        fd.append("nin", document.getElementById('uNi').value); fd.append("bankCode", document.getElementById('uBk').value);
+        fd.append("accNum", document.getElementById('uA').value); fd.append("refBy", document.getElementById('uRef').value);
+        fetch(URL, { method: "POST", body: fd }).then(() => { pop("Success", "Profile updated and pending verification."); loadU(); });
+    }
+
+    function startTrade() {
+        if(!USR || USR.status !== 'Verified') return pop("Identity Error", "Please verify your profile first.");
+        const a = document.getElementById('amt').value; if(a < 500) return pop("Limit", "Minimum is 500");
+        const fd = new FormData(); fd.append("action", "submitTrade"); fd.append("phone", document.getElementById('uP').value);
+        fd.append("name", USR.name); fd.append("amount", a); fd.append("payout", a * CFG.rate);
+        fd.append("network", document.getElementById('net').value); fd.append("bankInfo", USR.bank + "," + USR.acc); fd.append("referrer", USR.refBy || "None");
+        fetch(URL, { method: "POST", body: fd }).then(r=>r.json()).then(d => {
+            let n = document.getElementById('net').value; let tmpl = (n==="MTN")?CFG.mtnCode : (n==="AIRTEL")?CFG.airtelCode : CFG.gloCode;
+            document.getElementById('dial').href = "tel:" + encodeURIComponent(tmpl.replace("{sim}", CFG.adminPhone).replace("{amt}", a));
+            document.getElementById('tradeUI').classList.add('hidden'); document.getElementById('doneUI').classList.remove('hidden');
+        });
+    }
+
+    function admClick() { clks++; if(clks === 5) tab('admin'); setTimeout(()=>clks=0, 2000); }
+
+    function aAuth() {
+        const p = document.getElementById('aPass').value;
+        fetch(URL + "?id=" + p).then(r => r.json()).then(res => {
+            if(!res.config) return pop("Denied", "Wrong password");
+            document.getElementById('aL').classList.add('hidden'); document.getElementById('aP').classList.remove('hidden');
+            const c = res.config; document.getElementById('sMtn').value = c.mtnCode; document.getElementById('sArtl').value = c.airtelCode;
+            document.getElementById('sGlo').value = c.gloCode; document.getElementById('sSim').value = c.adminPhone;
+            document.getElementById('sRate').value = c.rate; document.getElementById('sRefR').value = c.refRate;
+            document.getElementById('sPsK').value = c.paystackKey; document.getElementById('sSmeK').value = c.smeKey;
+            document.getElementById('sSmeA').value = c.smeActive; document.getElementById('sNoti').value = c.siteNotice;
+            
+            document.getElementById('aKyc').innerHTML = "<h4>Pending KYC</h4>" + res.kyc.slice(1).filter(r=>r[8]==='Pending').map(r=>`<div class='card' style='font-size:12px;'>${r[2]} (${r[1]})<br>BVN: ${r[3]}<br>RefBy: ${r[9]}<br><button onclick="aAppr('${r[1]}')">Verify</button></div>`).join('');
+            document.getElementById('aTrades').innerHTML = "<h4>Recent Trades</h4>" + res.trades.slice(1).reverse().map(r=>`<div class='card' style='font-size:12px;'>${r[1]} - ₦${r[6]} - ${r[8]} <button onclick="aPay('${r[1]}','${r[6]}','${r[7]}')">PAY</button></div>`).join('');
+            document.getElementById('aRefs').innerHTML = "<h4>Referral Claims</h4>" + res.referrals.slice(1).map(r=>`<div class='card' style='font-size:12px;'>${r[1]} earned ₦${r[4]} from ${r[2]}</div>`).join('');
+        });
+    }
+
+    function saveS() {
+        const fd = new FormData(); fd.append("action", "saveSettings"); fd.append("password", document.getElementById('aPass').value);
+        fd.append("mtn", document.getElementById('sMtn').value); fd.append("airtel", document.getElementById('sArtl').value);
+        fd.append("glo", document.getElementById('sGlo').value); fd.append("adminPhone", document.getElementById('sSim').value);
+        fd.append("rate", document.getElementById('sRate').value); fd.append("refRate", document.getElementById('sRefR').value);
+        fd.append("psKey", document.getElementById('sPsK').value); fd.append("smeKey", document.getElementById('sSmeK').value);
+        fd.append("smeActive", document.getElementById('sSmeA').value); fd.append("siteNotice", document.getElementById('sNoti').value);
+        fd.append("minAmt", CFG.minAmt); fd.append("waPhone", CFG.waPhone); fd.append("autoPay", CFG.autoPay); fd.append("payoutBtn", CFG.payoutBtn);
+        fetch(URL, { method: "POST", body: fd }).then(() => { pop("Success", "Settings updated!"); loadC(); });
+    }
+
+    function aAppr(ph) { const fd = new FormData(); fd.append("action", "approveKYC"); fd.append("password", document.getElementById('aPass').value); fd.append("targetPhone", ph); fetch(URL, { method: "POST", body: fd }).then(() => aAuth()); }
+    function aPay(id, amt, bk) { const b = bk.split(","); const fd = new FormData(); fd.append("action", "payoutNow"); fd.append("password", document.getElementById('aPass').value); fd.append("id", id); fd.append("amount", amt); fd.append("bankCode", b[0]); fd.append("accNum", b[1]); fetch(URL, { method: "POST", body: fd }).then(r=>r.text()).then(t=>pop("Bank Result", t)); }
+</script>
+</body>
+</html>
